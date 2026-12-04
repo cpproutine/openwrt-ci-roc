@@ -4,8 +4,6 @@ PKG_NAME:=mihomo-lite
 PKG_VERSION:=0.1.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
-PKG_ARCH:=all
-
 include $(INCLUDE_DIR)/package.mk
 
 define Package/mihomo-lite
@@ -13,6 +11,7 @@ define Package/mihomo-lite
   CATEGORY:=Network
   TITLE:=Mihomo transparent proxy service (external core)
   DEPENDS:=+curl +kmod-tun
+  PKGARCH:=all
 endef
 
 define Package/mihomo-lite/conffiles
@@ -25,6 +24,13 @@ define Package/mihomo-lite/install
 	$(INSTALL_CONF) ./files/etc/config/mihomo-lite.conf $(1)/etc/config/mihomo-lite
 	$(INSTALL_BIN) ./files/usr/libexec/mihomo-lite-update $(1)/usr/libexec/mihomo-lite-update
 	$(INSTALL_BIN) ./files/etc/uci-defaults/90-mihomo-lite-external $(1)/etc/uci-defaults/90-mihomo-lite-external
+endef
+
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+endef
+
+define Build/Compile
 endef
 
 $(eval $(call BuildPackage,mihomo-lite))
