@@ -336,6 +336,12 @@ fi
 # 清理 PassWall 的 chnlist 规则文件
 # echo "baidu.com"  > package/luci-app-passwall/luci-app-passwall/root/usr/share/passwall/rules/chnlist
 
+# ==== Roc：注入自研包（luci-app-control-center / mihomo-lite）====
+if [ -d "$WORKSPACE/package" ]; then
+	echo "==> [roc] copy custom packages"
+	cp -a "$WORKSPACE/package/." ./package/
+fi
+
 ./scripts/feeds update -i -a
 ./scripts/feeds install -a
 
