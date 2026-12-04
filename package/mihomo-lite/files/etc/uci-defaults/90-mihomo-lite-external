@@ -1,0 +1,10 @@
+#!/bin/sh
+# 外置核心：把分区里的 mihomo 软链到 /usr/bin/mihomo
+[ -x /usr/bin/mihomo ] && exit 0
+for p in /mnt/mihomo/mihomo /mnt/sda1/mihomo/mihomo /mnt/mmcblk0p1/mihomo/mihomo; do
+	if [ -x "$p" ]; then
+		ln -sf "$p" /usr/bin/mihomo
+		exit 0
+	fi
+done
+exit 0
