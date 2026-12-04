@@ -1,0 +1,10 @@
+{
+	"admin/services/roc": {
+		"title": "Roc 控制中心",
+		"order": 5,
+		"action": {
+			"type": "view",
+			"path": "control-center/overview"
+		}
+	}
+}
