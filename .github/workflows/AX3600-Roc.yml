@@ -1,0 +1,30 @@
+name: AX3600-Roc
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  Build:
+    uses: ./.github/workflows/Build-OpenWrt.yml
+    permissions:
+      contents: write
+      actions: write
+    with:
+      repo_url: https://github.com/laipeng668/openwrt-6.x.git
+      repo_branch: 25.12-nss
+      repo_commit: 6c363ced06ee6dc0c49092a8da087e1dc45f17c9
+      config_file: configs/AX3600-Stock-Min.config
+      general_config_file: configs/General-Roc.config
+      firmware_tag: AX3600-Roc
+      kernel_file: kernel-6.12
+      artifact_prefix: AX3600-Roc
+      manifest_file: libwrt-qualcommax-ipq807x.manifest
+      remove_sqm_scripts_nss: true
+      release_summary: >-
+        Xiaomi AX3600 (stock 原厂分区) —— rtp2httpd + adblock-fast + 自研控制中心 + mihomo-lite(外置核心)。
+        不内置任何代理核心/Passwall：镜像约 19-20 MiB，overlay 约 16 MiB。
+        代理核心与工作目录放 mtd14/USB，订阅/更新/启停/TUN 均在 LuCI「Roc 控制中心」管理。
