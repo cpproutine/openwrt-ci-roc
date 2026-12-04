@@ -1,0 +1,21 @@
+{
+	"luci-app-control-center": {
+		"description": "Grant access to Roc 控制中心",
+		"read": {
+			"file": {
+				"/usr/libexec/control-center": [ "exec" ],
+				"/usr/libexec/mihomo-lite-update": [ "exec" ],
+				"/etc/config/rtp2httpd": [ "read" ],
+				"/etc/config/adblock-fast": [ "read" ],
+				"/etc/config/mihomo-lite": [ "read" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/etc/config/rtp2httpd": [ "write" ],
+				"/etc/config/adblock-fast": [ "write" ],
+				"/etc/config/mihomo-lite": [ "write" ]
+			}
+		}
+	}
+}
