@@ -66,6 +66,8 @@ env:
   DIY_SCRIPT: scripts/Roc-script.sh
   OPENWRT_PATH: /mnt/openwrt
   TZ: Asia/Shanghai
+  CCACHE_COMPRESS: '1'
+  CCACHE_MAXSIZE: '2G'
 
 jobs:
   Build:
@@ -241,8 +243,10 @@ jobs:
           echo "staging_key=$STAGING_KEY"
         } >> "$GITHUB_OUTPUT"
 
-    - name: Cache Ccache(缓存编译结果)
-      uses: actions/cache@v4
+    - name: Restore Ccache(恢复编译缓存)
+      id: ccache-restore
+      continue-on-error: true
+      uses: actions/cache/restore@v4
       with:
         key: ${{ env.CCACHE_KEY }}
         restore-keys: |
@@ -251,15 +255,19 @@ jobs:
           ${{ env.CCACHE_FALLBACK_PREFIX }}
         path: ${{ env.OPENWRT_PATH }}/.ccache
 
-    - name: Cache Staging Directory(缓存工具链)
-      uses: actions/cache@v4
+    - name: Restore Toolchain(恢复工具链缓存)
+      id: staging-restore
+      continue-on-error: true
+      uses: actions/cache/restore@v4
       with:
         key: ${{ env.STAGING_KEY }}
         restore-keys: |
           ${{ env.STAGING_RESTORE_PREFIX }}
           ${{ env.STAGING_SCOPE_PREFIX }}
           ${{ env.STAGING_FALLBACK_PREFIX }}
-        path: ${{ env.OPENWRT_PATH }}/staging_dir
+        path: |
+          ${{ env.OPENWRT_PATH }}/staging_dir/host
+          ${{ env.OPENWRT_PATH }}/staging_dir/toolchain-*
 
     - name: Update Feeds(更新feeds)
       run: |
@@ -321,6 +329,24 @@ jobs:
         cd "$OPENWRT_PATH"
         echo -e "$(nproc) thread compile"
         make -j"$(nproc)" || make -j1 V=s
+
+    - name: Save Ccache(保存编译缓存)
+      if: ${{ !cancelled() && steps.ccache-restore.outputs.cache-hit != 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ env.CCACHE_KEY }}
+        path: ${{ env.OPENWRT_PATH }}/.ccache
+
+    - name: Save Toolchain(保存工具链缓存)
+      if: ${{ !cancelled() && steps.staging-restore.outputs.cache-hit != 'true' }}
+      continue-on-error: true
+      uses: actions/cache/save@v4
+      with:
+        key: ${{ env.STAGING_KEY }}
+        path: |
+          ${{ env.OPENWRT_PATH }}/staging_dir/host
+          ${{ env.OPENWRT_PATH }}/staging_dir/toolchain-*
 
     - name: Check Space Usage(检查空间使用情况)
       if: (!cancelled())
