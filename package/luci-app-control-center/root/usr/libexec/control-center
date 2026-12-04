@@ -1,0 +1,27 @@
+#!/bin/sh
+# 统一后端：状态查询 / 启停 / 更新 / 备份
+set -e
+
+svc() { /etc/init.d/"$1" running >/dev/null 2>&1 && echo running || echo stopped; }
+
+status() {
+	iptv=$(svc rtp2httpd)
+	adb=$(svc adblock-fast)
+	proxy=$(svc mihomo-lite)
+	df_kb=$(df -k /overlay 2>/dev/null | awk 'NR==2{print $4}')
+	printf '{"iptv":"%s","adblock":"%s","proxy":"%s","overlay_free_kb":"%s"}' \
+		"$iptv" "$adb" "$proxy" "${df_kb:-0}"
+}
+
+case "${1:-}" in
+	status) status ;;
+	iptv-restart) /etc/init.d/rtp2httpd restart >/dev/null 2>&1; echo ok ;;
+	adblock-update) /etc/init.d/adblock-fast dl >/dev/null 2>&1; echo ok ;;
+	proxy-update) /usr/libexec/mihomo-lite-update ;;
+	proxy-start) /etc/init.d/mihomo-lite start >/dev/null 2>&1; echo ok ;;
+	proxy-stop) /etc/init.d/mihomo-lite stop >/dev/null 2>&1; echo ok ;;
+	proxy-restart) /etc/init.d/mihomo-lite restart >/dev/null 2>&1; echo ok ;;
+	overlay) df -h /overlay ;;
+	backup) f="/tmp/etc-config-$(date +%Y%m%d-%H%M%S).tar.gz"; tar -czf "$f" -C / etc/config; echo "$f" ;;
+	*) echo "unknown action: ${1:-}"; exit 1 ;;
+esac
