@@ -1,0 +1,49 @@
+#!/bin/sh
+set -e
+
+# 可注入依赖以便无设备测试：MIHOMO_LITE_LIB / MIHOMO_LITE_INIT
+if [ -n "$MIHOMO_LITE_LIB" ]; then . "$MIHOMO_LITE_LIB"; else . /lib/functions.sh; fi
+
+config_load mihomo-lite
+config_get_bool enabled config enabled 0
+config_get url config subscription_url
+config_get ua config user_agent 'clash.meta/v1.19.34'
+config_get workdir config work_dir '/mnt/mihomo'
+config_get_bool tun config tun 0
+
+[ -n "$url" ] || { echo "mihomo-lite: subscription_url empty" >&2; exit 1; }
+
+mkdir -p "$workdir"
+tmp="$workdir/.config.yaml.tmp"
+headers="$workdir/.subscription.headers"
+
+curl -sSL --max-time 120 -A "$ua" -D "$headers" -o "$tmp" "$url" || {
+	echo "mihomo-lite: download failed" >&2
+	exit 1
+}
+
+# 解析 subscription-userinfo（流量/到期），写 info 文件供页面展示
+grep -i '^subscription-userinfo:' "$headers" 2>/dev/null \
+	| sed 's/[Ss]ubscription-[Uu]serinfo:[[:space:]]*//' \
+	| tr ';' '\n' | sed '/^[[:space:]]*$/d' > "$workdir/subscription.info" || true
+
+# TUN 注入（仅当配置里没有 tun 段时追加）
+if [ "$tun" = "1" ] && ! grep -q '^tun:' "$tmp"; then
+	cat >> "$tmp" <<'TUNBLOCK'
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+TUNBLOCK
+fi
+
+mv "$tmp" "$workdir/config.yaml"
+
+if [ -n "$MIHOMO_LITE_INIT" ]; then
+	"$MIHOMO_LITE_INIT" restart >/dev/null 2>&1 || true
+else
+	/etc/init.d/mihomo-lite restart >/dev/null 2>&1 || true
+fi
+
+echo "mihomo-lite: updated"
